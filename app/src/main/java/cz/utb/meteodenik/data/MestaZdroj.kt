@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Dočasný zdroj dat v paměti. V lekci 11 ho vystřídají data ze sítě,
+ * Dočasný zdroj dat v paměti. V lekci 11 ho vystřídají data ze sítě (Repository),
  * v lekci 12 databáze Room. Do té doby plní roli jediného zdroje pravdy.
  */
 object MestaZdroj {

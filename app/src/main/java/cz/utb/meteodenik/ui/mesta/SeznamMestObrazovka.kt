@@ -1,33 +1,21 @@
 package cz.utb.meteodenik.ui.mesta
 
-import android.content.res.Configuration
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,11 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,257 +51,114 @@ fun SeznamMestObrazovka(
 }
 
 // Bezstavový obsah: dostane hotový stav a lambdy, ViewModel nezná.
-@OptIn(ExperimentalMaterial3Api::class)   // TopAppBar je v Material 3 experimentální
 @Composable
 private fun SeznamMestObsah(
     stav: MestaUiState,
     onMestoKliknuto: (Int) -> Unit,
-    onPridejMesto: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onPridejMesto: (String) -> Unit
 ) {
-    // Rozepsaný text patří jednomu poli, žádná logika s ním nepracuje:
-    // proto rememberSaveable v UI, ne ViewModel.
+    // Rozepsaný text NENÍ ve ViewModelu záměrně: je to stav jednoho prvku UI,
+    // žádná business logika s ním nepracuje, a rememberSaveable ho udrží
+    // přes rotaci i smrt procesu za nulovou cenu.
     var rozepsanyNazev by rememberSaveable { mutableStateOf("") }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(R.string.mesta_titulek)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            )
-        }
-    ) { innerPadding ->
+    Scaffold { insety ->
         Column(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(insety)
                 .padding(horizontal = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            PridatMestoRadek(
-                nazev = rozepsanyNazev,
-                jeChyba = false,
-                onNazevChange = { rozepsanyNazev = it },
-                onPridat = {
-                    onPridejMesto(rozepsanyNazev)
-                    rozepsanyNazev = ""
-                }
+            Text(
+                text = stringResource(R.string.seznam_titulek),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(vertical = 12.dp)
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-            MestaSeznam(
-                mesta = stav.mesta,
-                vybraneMestoId = stav.vybraneMestoId,
-                onMestoKliknuto = onMestoKliknuto
-            )
-        }
-    }
-}
-
-@Composable
-fun PridatMestoRadek(
-    nazev: String,
-    jeChyba: Boolean,
-    onNazevChange: (String) -> Unit,
-    onPridat: () -> Unit,
-    modifier: Modifier = Modifier.Companion
-) {
-    Row(
-        // Alignment.Top, ne CenterVertically: při zapnuté chybě pole vyroste
-        // o podpůrný text a tlačítko by se jinak posunulo dolů.
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) {
-        OutlinedTextField(
-            value = nazev,
-            onValueChange = onNazevChange,
-            label = { Text(stringResource(R.string.mesto_pole_label)) },
-            singleLine = true,
-            isError = jeChyba,
-            supportingText = if (jeChyba) {
-                { Text(stringResource(R.string.mesto_duplikat)) }
-            } else {
-                null
-            },
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Button(
-            onClick = onPridat,
-            enabled = nazev.isNotBlank(),
-            modifier = Modifier.padding(top = 8.dp)
-        ) {
-            Text(text = stringResource(R.string.mesto_pridat))
-        }
-    }
-}
-
-@Composable
-fun MestaSeznam(
-    mesta: List<Mesto>,
-    vybraneMestoId: Int?,                          // NOVÉ
-    onMestoKliknuto: (Int) -> Unit,                // NOVÉ: událost nahoru
-    modifier: Modifier = Modifier
-) {
-    if (mesta.isEmpty()) {
-        Text(
-            text = stringResource(R.string.mesta_prazdno),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.padding(vertical = 32.dp)
-        )
-    } else {
-        LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(
-                items = mesta,
-                key = { mesto -> mesto.id }        // stabilní identita, ne pozice
-            ) { mesto ->
-                MestoKarta(
-                    mesto = mesto,
-                    vybrane = mesto.id == vybraneMestoId,
-                    modifier = Modifier.clickable { onMestoKliknuto(mesto.id) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun MestoKarta(
-    mesto: Mesto,
-    modifier: Modifier = Modifier,
-    vybrane: Boolean = false                      // NOVÉ: vybrané město dostane rámeček
-) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .semantics { contentDescription = mesto.nazev },
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = mesto.nazev.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                OutlinedTextField(
+                    value = rozepsanyNazev,
+                    onValueChange = { novaHodnota -> rozepsanyNazev = novaHodnota },
+                    label = { Text(stringResource(R.string.nove_mesto)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = mesto.nazev,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (mesto.teplotaC != null) {
-                        stringResource(R.string.mesto_teplota, mesto.teplotaC)
-                    } else {
-                        stringResource(R.string.mesto_teplota_neznama)
+                Button(
+                    onClick = {
+                        onPridejMesto(rozepsanyNazev)
+                        rozepsanyNazev = ""
                     },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    enabled = rozepsanyNazev.isNotBlank()
+                ) {
+                    Text(stringResource(R.string.pridat))
+                }
+            }
+
+            LazyColumn(modifier = Modifier.padding(top = 12.dp)) {
+                items(items = stav.mesta, key = { mesto -> mesto.id }) { mesto ->
+                    RadekMesta(
+                        mesto = mesto,
+                        vybrane = mesto.id == stav.vybraneMestoId,
+                        onKlik = { onMestoKliknuto(mesto.id) }
+                    )
+                    HorizontalDivider()
+                }
             }
         }
     }
 }
 
-internal val ukazkovaMesta = listOf(
-    Mesto(id = 1, nazev = "Zlín", teplotaC = 18.5),
-    Mesto(id = 2, nazev = "Brno", teplotaC = 21.0),
-    Mesto(id = 3, nazev = "Uherské Hradiště", teplotaC = null)
-)
-
-@Preview(name = "Karta — světlá", showBackground = true)
-@Preview(name = "Karta — tmavá", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun MestoKartaPreview() {
-    MeteoDenikTheme {
-        MestoKarta(mesto = ukazkovaMesta.first(), modifier = Modifier.padding(16.dp), vybrane = false)
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun MestaSeznamPreview1() {
-    MeteoDenikTheme {
-        MestaSeznam(ukazkovaMesta, vybraneMestoId = 2, onMestoKliknuto = {})
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun MestaSeznamPreview2() {
-    MeteoDenikTheme {
-        MestaSeznam(emptyList(), 2, onMestoKliknuto = {})
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PridatMestoRadekPreview() {
-    MeteoDenikTheme {
-        Column(modifier = Modifier.padding(16.dp)) {
-            PridatMestoRadek(nazev = "", jeChyba = true, onNazevChange = {}, onPridat = {})
-            Spacer(modifier = Modifier.height(16.dp))
-            PridatMestoRadek(nazev = "Zlín", jeChyba = false, onNazevChange = {}, onPridat = {})
+private fun RadekMesta(
+    mesto: Mesto,
+    vybrane: Boolean,
+    onKlik: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onKlik),
+        // vybrané město dostane rámeček v barvě tématu
+        border = if (vybrane) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = mesto.nazev,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = if (mesto.teplotaC != null) {
+                    stringResource(R.string.teplota_format, mesto.teplotaC)
+                } else {
+                    stringResource(R.string.teplota_chybi)
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
 
-@Preview(name = "Obrazovka — světlá", showBackground = true)
-@Preview(
-    name = "Obrazovka — tmavá",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
+@Preview(showBackground = true)
 @Composable
-private fun SeznamMestObsahPreview() {
+private fun SeznamMestNahled() {
     MeteoDenikTheme {
         SeznamMestObsah(
-            stav = MestaUiState(mesta = ukazkovaMesta, vybraneMestoId = 2),
-            onMestoKliknuto = {},
-            onPridejMesto = {}
-        )
-    }
-}
-
-@Preview(name = "Obrazovka — prázdný seznam", showBackground = true)
-@Composable
-private fun SeznamMestObsahPrazdnaPreview() {
-    MeteoDenikTheme {
-        SeznamMestObsah(
-            stav = MestaUiState(mesta = emptyList(), vybraneMestoId = 2),
-            onMestoKliknuto = {},
-            onPridejMesto = {}
-        )
-    }
-}
-
-@Preview(name = "Obrazovka — duplikát", showBackground = true)
-@Composable
-private fun SeznamMestObsahChybaPreview() {
-    MeteoDenikTheme {
-        SeznamMestObsah(
-            stav = MestaUiState(mesta = ukazkovaMesta, vybraneMestoId = 2),
+            stav = MestaUiState(
+                mesta = listOf(
+                    Mesto(1, "Zlín", 21.4),
+                    Mesto(2, "Brno", 23.1),
+                    Mesto(3, "Nové Mesto", null)
+                ),
+                vybraneMestoId = 2
+            ),
             onMestoKliknuto = {},
             onPridejMesto = {}
         )
