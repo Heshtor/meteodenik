@@ -18,6 +18,8 @@ class DetailViewModel(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    // Argumenty destinace jsou součástí SavedStateHandle, takže tohle
+    // funguje i po smrti procesu, bez jediného řádku navíc.
     private val argumenty: Detail = savedStateHandle.toRoute()
 
     private val _uiState = MutableStateFlow(DetailUiState())
