@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)   // NOVÉ — generuje serializátory pro @Serializable; bez něj aplikace spadne za běhu
 }
 
 android {
@@ -53,6 +54,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.material3)
+
+    implementation(libs.androidx.navigation.compose)              // NavHost, NavController
+    implementation(libs.androidx.lifecycle.viewmodel.compose)     // funkce viewModel()
+    implementation(libs.androidx.lifecycle.runtime.compose)       // collectAsStateWithLifecycle()
 
     testImplementation(libs.junit)
 
