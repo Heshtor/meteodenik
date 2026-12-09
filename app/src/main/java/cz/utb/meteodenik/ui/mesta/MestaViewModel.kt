@@ -47,20 +47,21 @@ class MestaViewModel(
     fun obnov(vynutit: Boolean = false) {
         viewModelScope.launch {
             _uiState.update { it.copy(nacitaSe = true, chyba = null) }
-
-            var prvniChyba: DuvodSelhani? = null
-            val doplnena = _uiState.value.mesta.map { radek ->
-                when (val vysledek = repository.aktualniPocasi(radek.mesto, vynutit)) {
-                    is VysledekSite.Uspech -> radek.copy(pocasi = vysledek.data)
-                    is VysledekSite.Selhani -> {
-                        if (prvniChyba == null) prvniChyba = vysledek.duvod
-                        radek
+            try {
+                var prvniChyba: DuvodSelhani? = null
+                val doplnena = _uiState.value.mesta.map { radek ->
+                    when (val vysledek = repository.aktualniPocasi(radek.mesto, vynutit)) {
+                        is VysledekSite.Uspech -> radek.copy(pocasi = vysledek.data)
+                        is VysledekSite.Selhani -> {
+                            if (prvniChyba == null) prvniChyba = vysledek.duvod
+                            radek       // ponecháme, co už bylo načtené
+                        }
                     }
                 }
-            }
-
-            _uiState.update {
-                it.copy(mesta = doplnena, nacitaSe = false, chyba = prvniChyba)
+                _uiState.update { it.copy(mesta = doplnena, chyba = prvniChyba) }
+            } finally {
+                // finally, aby indikátor zmizel i při zrušení korutiny
+                _uiState.update { it.copy(nacitaSe = false) }
             }
         }
     }
