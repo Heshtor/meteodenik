@@ -23,11 +23,3 @@ enum class StavPocasi {
     JASNO, POLOJASNO, ZATAZENO, MLHA, MRHOLENI,
     DEST, SNEZENI, PREHANKY, BOURKA, NEZNAMY
 }
-
-data class NalezeneMesto(
-    val nazev: String,
-    val kraj: String?,
-    val stat: String?,
-    val sirka: Double,
-    val delka: Double
-)

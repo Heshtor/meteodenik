@@ -16,12 +16,19 @@ fun MestoKarta(radek: MestoSPocasim, modifier: Modifier = Modifier) {
     Card(modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(text = radek.mesto.nazev, style = MaterialTheme.typography.titleMedium)
-
-            Text(radek.pocasi?.let {
-                stringResource(R.string.teplota_format, it.teplotaC)
-            } ?: stringResource(R.string.teplota_chybi),
-                style = MaterialTheme.typography.bodyMedium
-            )
+            val pocasi = radek.pocasi
+            if (pocasi == null) {
+                Text(
+                    text = stringResource(R.string.teplota_chybi),      // z lekce 08
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.teplota_format, pocasi.teplotaC) +
+                            " · " + stringResource(pocasi.stav.popisId()),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

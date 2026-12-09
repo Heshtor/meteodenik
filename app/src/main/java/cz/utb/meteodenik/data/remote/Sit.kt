@@ -41,6 +41,7 @@ object Sit {
         .baseUrl(zakladniUrl)
         .client(klient)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .validateEagerly(BuildConfig.DEBUG)   // chyby v anotacích se projeví hned při startu
         .build()
 
     val meteoApi: MeteoApi by lazy { retrofit(URL_PREDPOVED).create(MeteoApi::class.java) }
