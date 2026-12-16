@@ -6,7 +6,7 @@ import cz.utb.meteodenik.data.local.ZaznamEntity
 import cz.utb.meteodenik.data.local.doDomeny
 import cz.utb.meteodenik.data.remote.GeoApi
 import cz.utb.meteodenik.data.remote.MeteoApi
-import cz.utb.meteodenik.data.remote.toDomain
+import cz.utb.meteodenik.data.remote.toDomain      // mapování DTO → model z lekce 11
 import cz.utb.meteodenik.model.Mesto
 import cz.utb.meteodenik.model.MestoSPocasim
 import cz.utb.meteodenik.model.NalezeneMesto
@@ -22,25 +22,19 @@ class MeteoRepositoryImpl @Inject constructor(
     private val geoApi: GeoApi
 ) : MeteoRepository {
 
+    // ČTENÍ: nikdy nevolá síť.
     override fun sledujMesta(): Flow<List<MestoSPocasim>> =
         dao.sledujMestaSMerenimi().map { radky -> radky.map { it.doDomeny() } }
 
+    // OBNOVA: volá síť a ZAPISUJE do databáze. Data nevrací.
     override suspend fun obnovPocasi(vynutit: Boolean): DuvodSelhani? {
-        if (dao.nactiMesta().isEmpty()) {
-            dao.vlozMesto(MestoEntity(nazev = "Zlín", sirka = 49.2265, delka = 17.6683))
-        }
-
-        val mesta = dao.nactiMesta()
         var prvniChyba: DuvodSelhani? = null
-
-        for (mesto in mesta) {
-            val vysledek = bezpecneVolani {
+        for (mesto in dao.nactiMesta()) {
+            when (val v = bezpecneVolani {
                 meteoApi.aktualniPocasi(sirka = mesto.sirka, delka = mesto.delka)
-            }
-            when (vysledek) {
+            }) {
                 is VysledekSite.Uspech -> {
-                    val z = vysledek.data.toDomain()
-                    // Jediný zápis do SSOT. UI se o něm dozví Flow-em, ne návratovou hodnotou.
+                    val z = v.data.toDomain()
                     dao.ulozZaznam(
                         ZaznamEntity(
                             mestoId = mesto.id,
@@ -54,7 +48,7 @@ class MeteoRepositoryImpl @Inject constructor(
                 }
 
                 is VysledekSite.Selhani ->
-                    if (prvniChyba == null) prvniChyba = vysledek.duvod
+                    if (prvniChyba == null) prvniChyba = v.duvod
             }
         }
         return prvniChyba
@@ -68,7 +62,6 @@ class MeteoRepositoryImpl @Inject constructor(
                 delka = nalezene.delka
             )
         )
-        // Žádné volání sítě. Nové město se doplní při nejbližší obnově.
     }
 
     override suspend fun smazMesto(mesto: Mesto) =
