@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.utb.meteodenik.R
+import cz.utb.meteodenik.data.nastaveni.JednotkaTeploty
 import cz.utb.meteodenik.prace.Planovac
 
 @Composable
@@ -42,9 +43,14 @@ fun SeznamMestObrazovka(
                     text = stringResource(R.string.seznam_titulek),
                     style = MaterialTheme.typography.headlineSmall
                 )
-                // Uživatelské gesto = vynucená obnova, cache Repository se obejde.
-                TextButton(onClick = { viewModel.obnov(vynutit = true) }) {
-                    Text(stringResource(R.string.akce_obnovit))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = viewModel::prepniJednotku) {
+                        Text(if (stav.jednotka == JednotkaTeploty.CELSIUS) "°C" else "°F")
+                    }
+                    // Uživatelské gesto = vynucená obnova, cache Repository se obejde.
+                    TextButton(onClick = { viewModel.obnov(vynutit = true) }) {
+                        Text(stringResource(R.string.akce_obnovit))
+                    }
                 }
             }
 
@@ -59,6 +65,9 @@ fun SeznamMestObrazovka(
                     Text("Aktualizovat hned")
                 }
             }
+
+            HistorieSekce(modifier = Modifier.padding(horizontal = 16.dp))
+
             SeznamMestObsah(
                 stav = stav,
                 onZkusitZnovu = { viewModel.obnov(vynutit = true) },
