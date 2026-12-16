@@ -67,6 +67,7 @@ fun SeznamMestObrazovka(
             }
 
             HistorieSekce(modifier = Modifier.padding(horizontal = 16.dp))
+            StavUlohySekce(modifier = Modifier.padding(horizontal = 16.dp))
 
             SeznamMestObsah(
                 stav = stav,
