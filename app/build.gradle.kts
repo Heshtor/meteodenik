@@ -1,7 +1,10 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)   // NOVÉ — generuje serializátory pro @Serializable; bez něj aplikace spadne za běhu
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp) // musí být PŘED room a hilt
+    alias(libs.plugins.room)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -34,7 +37,7 @@ android {
 
     buildFeatures {
         compose = true
-        buildConfig = true      // NOVÉ — bez toho neexistuje BuildConfig.DEBUG
+        buildConfig = true // bez toho neexistuje BuildConfig.DEBUG
     }
 }
 
@@ -42,6 +45,17 @@ kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
+}
+
+// Room Gradle plugin. Do této složky se ukládá JSON se schématem databáze.
+// Schéma commitujte do Gitu: bez něj nelze psát ani testovat migrace.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+// Room bude generovat Kotlin, ne Javu.
+ksp {
+    arg("room.generateKotlin", "true")
 }
 
 dependencies {
@@ -68,12 +82,27 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
 
+    // Room
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+
+    // DataStore
+    implementation(libs.androidx.datastore.preferences)
+
+    // Hilt
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test) // runTest v unit testu
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.room.testing)     // test migrace
+    androidTestImplementation(libs.kotlinx.coroutines.test)   // runTest v MestoDaoTest
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)

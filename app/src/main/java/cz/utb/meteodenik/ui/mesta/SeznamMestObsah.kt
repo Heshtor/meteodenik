@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cz.utb.meteodenik.R
+import cz.utb.meteodenik.model.MestaUiState
 
 @Composable
 fun SeznamMestObsah(
@@ -50,7 +51,8 @@ fun SeznamMestObsah(
             items(stav.mesta, key = { it.mesto.id }) { radek ->
                 MestoKarta(
                     radek = radek,
-                    modifier = Modifier.clickable { onMestoKliknuto(radek.mesto.id) }   // navigace z lekce 08
+                    modifier = Modifier.clickable { onMestoKliknuto(radek.mesto.id) },
+                    jednotka = stav.jednotka
                 )
             }
         }
