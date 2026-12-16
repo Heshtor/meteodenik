@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cz.utb.meteodenik.R
-import cz.utb.meteodenik.model.MestaUiState
 
 @Composable
 fun SeznamMestObsah(
